@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String
+  createdAt DateTime   @default(now())
+  items     MenuItem[]
+  products  Product[]
+}
+
+model MenuItem {
+  id         Int      @id @default(autoincrement())
+  name       String
+  price      Float
+  image      String?
+  available  Boolean  @default(true)
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model Order {
+  id        Int      @id @default(autoincrement())
+  items     String
+  total     Float
+  createdAt DateTime @default(now())
+}
+
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  employees Employee[]
+}
+
+model Employee {
+  id           Int         @id @default(autoincrement())
+  name         String
+  email        String      @unique
+  phone        String?
+  roleId       Int
+  role         Role        @relation(fields: [roleId], references: [id])
+  departmentId Int?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  hireDate     DateTime    @default(now())
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+}
+
+model Role {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  employees Employee[]
+}
+
+// --- Inventory & POS Models ---
+model Product {
+  id                    Int                    @id @default(autoincrement())
+  name                  String
+  sku                   String                 @unique
+  price                 Float
+  cost                  Float
+  stock                 Int                    @default(0)
+  categoryId            Int?
+  category              Category?              @relation(fields: [categoryId], references: [id])
+  supplierId            Int?
+  supplier              Supplier?              @relation(fields: [supplierId], references: [id])
+  inventoryTransactions InventoryTransaction[]
+  purchaseOrderLines    PurchaseOrderLine[]
+  createdAt             DateTime               @default(now())
+}
+
+model Supplier {
+  id             Int             @id @default(autoincrement())
+  name           String
+  contact        String?
+  products       Product[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model InventoryTransaction {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  change    Int
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model PurchaseOrder {
+  id         Int                 @id @default(autoincrement())
+  supplierId Int
+  supplier   Supplier            @relation(fields: [supplierId], references: [id])
+  total      Float
+  status     String // e.g. 'pending', 'received'
+  lines      PurchaseOrderLine[]
+  createdAt  DateTime            @default(now())
+}
+
+model PurchaseOrderLine {
+  id              Int           @id @default(autoincrement())
+  purchaseOrderId Int
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       Int
+  product         Product       @relation(fields: [productId], references: [id])
+  quantity        Int
+  unitCost        Float
+  lineTotal       Float
+}
